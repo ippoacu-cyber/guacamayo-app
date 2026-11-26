@@ -850,7 +850,7 @@ var PRC={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026
 var RES={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026":[0,0,0,0,0,0,0,0,0,0,0,0]};
 var H2={"2024":{"ing":[0,0,0,0,0,0,0,0,0,0,0,0],"neto":[0,0,0,0,0,0,0,0,0,0,0,0],"hip":[0,0,0,0,0,0,0,0,0,0,0,0],"saldo":[0,0,0,0,0,0,0,0,0,0,0,0],"hg":[0,0,0,0,0,0,0,0,0,0,0,0]},"2025":{"ing":[0,0,0,0,0,0,0,0,0,0,0,0],"neto":[0,0,0,0,0,0,0,0,0,0,0,0],"hip":[0,0,0,0,0,0,0,0,0,0,0,0],"saldo":[0,0,0,0,0,0,0,0,0,0,0,0],"hg":[0,0,0,0,0,0,0,0,0,0,0,0]},"2026":{"ing":[0,0,0,0,0,0,0,0,0,0,0,0],"neto":[0,0,0,0,0,0,0,0,0,0,0,0],"hip":[0,0,0,0,0,0,0,0,0,0,0,0],"saldo":[0,0,0,0,0,0,0,0,0,0,0,0],"hg":[0,0,0,0,0,0,0,0,0,0,0,0]}};
 var G={
-  flujo_acum:0,ing_acum:0,tot_noches:0,tot_res:0,adr_global:0,saldo_hip:0,
+  flujo_acum:0,ing_acum:0,ing_cobrado:null,ing_pend:0,n_pend:0,tot_noches:0,tot_res:0,adr_global:0,saldo_hip:0,
   occ_2024:0,occ_2025:0,occ_2026:0,
   costes:{hip:0,juros:0,amort:0,correccion:0,seguro:0,tasas:0,condo:0,luz:0,net:0,limp:0,manto:0,wise:0},
   resumen:{totAnfitrion:0,sumLimp:0,sumComHues:0,sumImpuestos:0,sumTotHues:0,sumDescuento:0,sumComAnf:0,porAño:{}},
@@ -2254,7 +2254,7 @@ function processAirbnb(values){
   var newRES={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026":[0,0,0,0,0,0,0,0,0,0,0,0]};
   var adrSum={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026":[0,0,0,0,0,0,0,0,0,0,0,0]};
   var adrNoches={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026":[0,0,0,0,0,0,0,0,0,0,0,0]};
-  var totRes=0, totNoches=0, totAnfitrion=0;
+  var totRes=0, totNoches=0, totAnfitrion=0, totCobrado=0, totPend=0, nPend=0;
   var sumLimp=0, sumComHues=0, sumImpuestos=0, sumTotHues=0, sumDescuento=0, sumComAnf=0;
   var porAño={}; // {2024:{ing,noches,res},...}
   var futurasPorMes={}; // {"2026-10":{ing,noches,res},...} agrupado por MES DE PAGO
@@ -2299,6 +2299,9 @@ function processAirbnb(values){
       futurasPorMes[kPago].res++;
     }
 
+    // Cobrado vs pendiente según FECHA DE PAGO (misma regla que 'futuras': pago de hoy en adelante = pendiente)
+    if(fechaPago&&fechaPago<hoy){totCobrado+=totAnf;}else{totPend+=totAnf;nPend++;}
+
     // Totales del desglose de ingreso bruto del huésped
     sumLimp+=cLimp>=0?(parseFloat(row[cLimp])||0):0;
     sumComHues+=cComHues>=0?(parseFloat(row[cComHues])||0):0;
@@ -2333,6 +2336,7 @@ function processAirbnb(values){
 
   NTS=newNTS; PRC=newPRC; RES=newRES;
   G.tot_res=totRes; G.tot_noches=totNoches;
+  G.ing_cobrado=Math.round(totCobrado*100)/100; G.ing_pend=Math.round(totPend*100)/100; G.n_pend=nPend;
   if(totNoches>0)G.adr_global=Math.round(totAnfitrion/totNoches);
   G.resumen={
     totAnfitrion:totAnfitrion, sumLimp:sumLimp, sumComHues:sumComHues,
@@ -2559,7 +2563,10 @@ function renderFuturas(){
 
 function renderResumenGeneral(){
   var r=G.resumen||{};
-  var ingTot=G.ing_acum||0;
+  // Ingresos anfitrión = TOT. Anfitrion de la hoja Airbnb con fecha de pago ya pasada (cobrado).
+  // Si la hoja Airbnb no está disponible, se usa la suma de Inmobiliario como respaldo.
+  var ingTot=(G.ing_cobrado!=null)?G.ing_cobrado:(G.ing_acum||0);
+  var ingPend=G.ing_pend||0;
   var totHues=r.sumTotHues||0;
   var totAnf=r.totAnfitrion||0;
   var totLimp=r.sumLimp||0;
@@ -2588,15 +2595,15 @@ function renderResumenGeneral(){
   var occVsBenchmark=Math.round((occGlobal/((occBenchmarkMin+occBenchmarkMax)/2)*100));
 
   var kpis=[
-    {lbl:'Ingresos totales anfitrión',val:'R$'+Math.round(ingTot/1000*10)/10+'k',sub:'Neto tras comisión Airbnb',cls:'g',hi:true,
-     det:'Total neto cobrado como anfitrión desde el inicio del Airbnb, ya descontada la comisión que Airbnb retiene al anfitrión.'},
+    {lbl:'Ingresos totales anfitrión',val:'R$'+Math.round(ingTot/1000*10)/10+'k',sub:(ingPend>0?'+ R$'+Math.round(ingPend/100)/10+'k pendientes de cobro':'Neto tras comisión Airbnb'),cls:'g',hi:true,
+     det:'Lo que Airbnb ya te ha pagado como anfitrión desde el inicio, descontada su comisión. Sale de la hoja Airbnb (TOT. Anfitrión de las reservas con fecha de pago pasada).'+(ingPend>0?'<br><br>Además hay <strong>R$'+fn(Math.round(ingPend))+'</strong> en '+(G.n_pend||0)+' reservas futuras que Airbnb pagará tras el check-in; aún no cuentan aquí.':'')},
     {lbl:'Noches vendidas',val:G.tot_noches,sub:'Desde feb-2024',cls:'',
      det:'Total de noches con huésped de pago, contadas día a día desde la primera reserva registrada.'},
     {lbl:'Ocupación global',val:occGlobal+'%',sub:G.tot_noches+' / '+diasDesde2024+' días',cls:'g',hi:true,
      det:'Porcentaje de noches disponibles desde el inicio del Airbnb que han sido vendidas. Incluye días de uso propio como no vendidos.<br><br><strong>Vs. mercado:</strong> la ocupación media de Airbnb en São Paulo ronda el '+occBenchmarkMin+'-'+occBenchmarkMax+'%. Tu '+occGlobal+'% supone el '+occVsBenchmark+'% de esa referencia — '+(occGlobal>occBenchmarkMax?'por encima del rango habitual':'dentro o cerca del rango habitual')+'.'},
     {lbl:'Yield bruto anualizado',val:yieldBruto+'%',sub:'Ref. mercado: '+YIELD_BENCHMARK+'%',cls:yieldBruto>=YIELD_BENCHMARK?'g':'w',hi:true,
      det:'Ingresos anuales (anualizados a partir de lo cobrado hasta ahora) divididos entre el valor de mercado estimado del piso ('+rK(VALOR_MERCADO)+'). Es el "cap rate" o rentabilidad bruta antes de gastos e hipoteca.<br><br><strong>Vs. mercado:</strong> el yield bruto de referencia para studios bien ubicados en short-stay en São Paulo ronda el 6-8% anual. Tu '+yieldBruto+'% supone el '+yieldVsBenchmark+'% de esa referencia de '+YIELD_BENCHMARK+'%.'},
-    {lbl:'Reservas totales',val:G.tot_res,sub:(function(){var r=0;(G.futuras||[]).forEach(function(f){r+=f.res;});return r;})()+' con pago pendiente',cls:'',
+    {lbl:'Reservas totales',val:G.tot_res,sub:(G.n_pend!=null?G.n_pend:0)+' con pago pendiente',cls:'',
      det:'Número total de reservas confirmadas, incluyendo las que ya se completaron y las que aún tienen el pago pendiente de cobrar.'},
     {lbl:'Precio/noche anfitrión',val:'R$'+precioNocheAnf,sub:'Huésped paga ~R$'+precioNocheHues,cls:'',
      det:'Lo que recibes por noche después de la comisión Airbnb. El huésped paga más porque Airbnb le añade su propia comisión encima.'},
