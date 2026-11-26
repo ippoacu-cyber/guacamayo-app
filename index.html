@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://login.microsoftonline.com https://graph.microsoft.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -450,7 +451,7 @@ html,body{height:100%;background:var(--bg);color:var(--t1);font-family:var(--san
 .spin-msg{font-size:12px;color:var(--t2);font-family:var(--mono)}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="chart.umd.js"></script><!-- Chart.js 4.4.1 (MIT) alojado en el repo: sin CDN de terceros en el mismo origen que los tokens -->
 </head>
 <body>
 
@@ -1409,6 +1410,20 @@ async function getToken(){
   return null;
 }
 
+// Cabeceras para ESCRIBIR en Graph. Pide el token en cada llamada: getToken() lo renueva si ha caducado,
+// así un asistente abierto un rato no falla a mitad por token vencido (y no hay token en una variable global).
+async function wHeaders(){
+  var t=await getToken();
+  if(!t)throw new Error('La sesión de Microsoft ha caducado. Cierra el asistente y vuelve a conectar desde Ajustes.');
+  return {Authorization:'Bearer '+t,'Content-Type':'application/json'};
+}
+async function wResync(){
+  var t=await getToken();
+  if(!t){toast('Sesión caducada: vuelve a conectar desde Ajustes.');return;}
+  await loadExcel(t);
+}
+function wSesion(){return !!(window._itemId&&(localStorage.getItem(K_TOK)||localStorage.getItem(K_REF)));}
+
 async function checkAuth(){
   if(window.location.search.includes('code=')){await handleCallback();return;}
   var token=await getToken();
@@ -1481,7 +1496,7 @@ async function loadExcel(token){
       }));
     }catch(e){console.warn('No se pudo guardar cache para el dashboard:', e);}
     localStorage.setItem(K_CON,'1');
-    window._itemId=itemId; window._msToken=token; // para pruebas de escritura desde consola (temporal)
+    window._itemId=itemId; // id del libro, para los asistentes de escritura (el token se pide en cada llamada)
     window._inmobRaw=values; window._inmobHeaderRow=null; // caché cruda para el wizard de gastos
     window._airbnbRaw=values2; // caché cruda para calcular Ingresos Airbnb por mes de pago
     checkColumnas(values,values2);
@@ -1697,15 +1712,15 @@ function toExcelSerial(d){
 var nrState={step:1,data:{}};
 
 function nrOpen(){
-  if(!window._itemId||!window._msToken){toast('Sincroniza primero (Ajustes > Sincronizar ahora).');return;}
-  nrState={step:1,data:{
+  if(!wSesion()){toast('Sincroniza primero (Ajustes > Sincronizar ahora).');return;}
+  nrState={step:1,filaCreada:null,data:{
     fechaReserva:(function(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);})(),
     fechaEntrada:'', fechaSalida:'', huesped:'', personas:2,
     diasFinde:0, precioDia:'', precioFinde:'', precioMedio:'', limpieza:'',
     comAirbnb:'', impuestos:'', descuento:0, comAirbnbAnf:''
   }};
   var _bN=document.getElementById('nrBtnNext'),_bB=document.getElementById('nrBtnBack');
-  _bN.setAttribute('onclick','nrNext()');_bN.disabled=false;_bB.disabled=false;_bB.style.display='';
+  _bN.setAttribute('onclick','nrNext()');_bB.setAttribute('onclick','nrBack()');_bN.disabled=false;_bB.disabled=false;_bB.style.display='';
   document.getElementById('nrOverlay').classList.add('on');
   nrRenderStep();
 }
@@ -1826,6 +1841,8 @@ async function nrSave(){
   var status=document.getElementById('nrSaveStatus');
 
   try{
+    var filaHoja=nrState.filaCreada||null;
+    if(!filaHoja){ // si la fila ya se creó en un intento anterior, NO se vuelve a crear
     var siguienteCont=(G.tot_res||0)+1;
     var serialReserva=toExcelSerial(parseDate(d.fechaReserva));
     var serialEntrada=toExcelSerial(parseDate(d.fechaEntrada));
@@ -1844,12 +1861,13 @@ async function nrSave(){
 
     var r1=await fetch(GRAPH+'/me/drive/items/'+window._itemId+'/workbook/worksheets/Airbnb/tables/Tabla5/rows/add',{
       method:'POST',
-      headers:{Authorization:'Bearer '+window._msToken,'Content-Type':'application/json'},
+      headers:await wHeaders(),
       body:JSON.stringify({index:null,values:[row]})
     });
     var d1=await r1.json();
     if(!r1.ok)throw new Error(d1.error?d1.error.message:'Error insertando la fila');
-    var filaHoja=d1.index+5;
+    filaHoja=d1.index+5; nrState.filaCreada=filaHoja;
+    }
 
     var COLS_F_AA=['F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA'];
     var formulaPorCol={
@@ -1868,7 +1886,7 @@ async function nrSave(){
     var formulas=[COLS_F_AA.map(function(c){return formulaPorCol[c]||null;})];
     var r2=await fetch(GRAPH+'/me/drive/items/'+window._itemId+'/workbook/worksheets/Airbnb/range(address=\'F'+filaHoja+':AA'+filaHoja+'\')',{
       method:'PATCH',
-      headers:{Authorization:'Bearer '+window._msToken,'Content-Type':'application/json'},
+      headers:await wHeaders(),
       body:JSON.stringify({formulas:formulas})
     });
     var d2=await r2.json();
@@ -1880,15 +1898,25 @@ async function nrSave(){
       '<div class="nr-status-sub">'+d.huesped+' · fila '+filaHoja+' del Excel</div></div>';
     document.getElementById('nrBtnBack').style.display='none';
     btn.disabled=false;btn.textContent='Cerrar y sincronizar';
-    btn.onclick=async function(){nrClose();await loadExcel(window._msToken);};
+    btn.onclick=async function(){nrClose();await wResync();};
   }catch(e){
+    var _c=nrState.filaCreada, _red=(e&&e.name==='TypeError');
     document.getElementById('nrBody').innerHTML=
       '<div class="nr-status"><div class="nr-status-icon">⚠</div>'+
-      '<div class="nr-status-text">No se pudo guardar</div>'+
-      '<div class="nr-status-sub">'+e.message+'</div></div>';
-    document.getElementById('nrBtnBack').style.display='none';
-    btn.disabled=false;btn.textContent='Cerrar';
-    btn.onclick=function(){nrClose();};
+      '<div class="nr-status-text">'+(_c?'Reserva creada, faltan las fórmulas':'No se pudo guardar')+'</div>'+
+      '<div class="nr-status-sub">'+(_c
+        ?'La fila '+_c+' del Excel YA existe. Pulsa Reintentar para terminar de calcularla: no se creará otra. ('+e.message+')'
+        :e.message+(_red?' · Sin conexión: antes de volver a intentarlo, comprueba en el Excel que la fila no se haya creado.':'')
+      )+'</div></div>';
+    if(_c){
+      btn.disabled=false;btn.textContent='Reintentar';btn.onclick=function(){nrSave();};
+      back.disabled=false;back.style.display='';back.textContent='Cerrar y sincronizar';
+      back.onclick=async function(){nrClose();await wResync();};
+    }else{
+      back.style.display='none';
+      btn.disabled=false;btn.textContent='Cerrar';
+      btn.onclick=function(){nrClose();};
+    }
   }
 }
 
@@ -1915,15 +1943,15 @@ var gmState={step:1,data:{},filaExistente:null,filaHoja:null};
 var MESES_GM=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
 function gmOpen(){
-  if(!window._itemId||!window._msToken){toast('Sincroniza primero (Ajustes > Sincronizar ahora).');return;}
+  if(!wSesion()){toast('Sincroniza primero (Ajustes > Sincronizar ahora).');return;}
   var hoy=new Date();
-  gmState={step:1,data:{
+  gmState={step:1,filaCreada:null,data:{
     mes:hoy.getMonth(), año:hoy.getFullYear(),
     hipoteca:'', juros:'', evObra:'', seguro:'', tasas:'', correccion:'',
     otros:0, condominio:'', luz:'', internet:'', limpieza:'', mantenimiento:'', wise:''
   },filaExistente:null,filaHoja:null};
   var bN=document.getElementById('gmBtnNext'),bB=document.getElementById('gmBtnBack');
-  bN.setAttribute('onclick','gmNext()');bN.disabled=false;bB.disabled=false;bB.style.display='';
+  bN.setAttribute('onclick','gmNext()');bB.setAttribute('onclick','gmBack()');bN.disabled=false;bB.disabled=false;bB.style.display='';
   document.getElementById('gmOverlay').classList.add('on');
   gmRenderStep();
 }
@@ -2103,6 +2131,7 @@ async function gmSave(){
   var back=document.getElementById('gmBtnBack');
   btn.disabled=true;back.disabled=true;btn.textContent='Guardando…';
   var d=gmState.data;
+  var _upd=false;
 
   try{
     var fecha=new Date(d.año,d.mes,1);
@@ -2116,12 +2145,13 @@ async function gmSave(){
     var ingresosAirbnb=gmCalcIngresosAirbnb(d.mes,d.año);
 
     if(filaHoja){
+      _upd=true; // actualizar una fila existente es repetible sin riesgo
       // ACTUALIZAR fila existente: PATCH directo sobre B:Q (Fecha + las 13 columnas de gasto),
       // sin tocar columnas de fórmula (H y siguientes calculadas quedan intactas si están
       // fuera del rango — aquí SÍ escribimos H porque Corrección Monetaria pasa a ser manual).
       var r1=await fetch(GRAPH+'/me/drive/items/'+window._itemId+'/workbook/worksheets/Inmobiliario/range(address=\'B'+filaHoja+':H'+filaHoja+'\')',{
         method:'PATCH',
-        headers:{Authorization:'Bearer '+window._msToken,'Content-Type':'application/json'},
+        headers:await wHeaders(),
         body:JSON.stringify({values:[valores.slice(0,7)]}) // Fecha..Corrección Monetaria
       });
       var d1=await r1.json();
@@ -2129,7 +2159,7 @@ async function gmSave(){
 
       var r2=await fetch(GRAPH+'/me/drive/items/'+window._itemId+'/workbook/worksheets/Inmobiliario/range(address=\'K'+filaHoja+':Q'+filaHoja+'\')',{
         method:'PATCH',
-        headers:{Authorization:'Bearer '+window._msToken,'Content-Type':'application/json'},
+        headers:await wHeaders(),
         body:JSON.stringify({values:[valores.slice(7)]}) // Otros..Comisiones Wise
       });
       var d2=await r2.json();
@@ -2139,7 +2169,7 @@ async function gmSave(){
       // de pago), no la fórmula original que depende de un libro externo a veces desfasado.
       var r3=await fetch(GRAPH+'/me/drive/items/'+window._itemId+'/workbook/worksheets/Inmobiliario/range(address=\'T'+filaHoja+'\')',{
         method:'PATCH',
-        headers:{Authorization:'Bearer '+window._msToken,'Content-Type':'application/json'},
+        headers:await wHeaders(),
         body:JSON.stringify({values:[[ingresosAirbnb]]})
       });
       var d3=await r3.json();
@@ -2157,20 +2187,24 @@ async function gmSave(){
         valores[7],valores[8],valores[9],valores[10],valores[11],valores[12],valores[13], // K..Q
         0,0,ingresosAirbnb,0,0,0,0,0 // R..Y — T (Ingresos Airbnb) ya con el valor real calculado, resto temporal
       ];
+      if(gmState.filaCreada){filaHoja=gmState.filaCreada;} // creada en un intento anterior: no se vuelve a añadir
+      else{
       var rAdd=await fetch(GRAPH+'/me/drive/items/'+window._itemId+'/workbook/worksheets/Inmobiliario/tables/Tabla7/rows/add',{
         method:'POST',
-        headers:{Authorization:'Bearer '+window._msToken,'Content-Type':'application/json'},
+        headers:await wHeaders(),
         body:JSON.stringify({index:null,values:[rowArr]})
       });
       var dAdd=await rAdd.json();
       if(!rAdd.ok)throw new Error(dAdd.error?dAdd.error.message:'Error insertando la fila');
       filaHoja=dAdd.index+4; // cabecera en fila 3, primera fila de datos en 4
+      gmState.filaCreada=filaHoja;
+      }
       var filaAnterior=filaHoja-1;
 
       var formulasIJ=[['=I'+filaAnterior+'-E'+filaAnterior,'=J'+filaAnterior+'+H'+filaHoja+'-E'+filaHoja]];
       var rIJ=await fetch(GRAPH+'/me/drive/items/'+window._itemId+'/workbook/worksheets/Inmobiliario/range(address=\'I'+filaHoja+':J'+filaHoja+'\')',{
         method:'PATCH',
-        headers:{Authorization:'Bearer '+window._msToken,'Content-Type':'application/json'},
+        headers:await wHeaders(),
         body:JSON.stringify({formulas:formulasIJ})
       });
       var dIJ=await rIJ.json();
@@ -2192,7 +2226,7 @@ async function gmSave(){
       ]];
       var rRY=await fetch(GRAPH+'/me/drive/items/'+window._itemId+'/workbook/worksheets/Inmobiliario/range(address=\'R'+filaHoja+':Y'+filaHoja+'\')',{
         method:'PATCH',
-        headers:{Authorization:'Bearer '+window._msToken,'Content-Type':'application/json'},
+        headers:await wHeaders(),
         body:JSON.stringify({formulas:formulasRY})
       });
       var dRY=await rRY.json();
@@ -2205,15 +2239,25 @@ async function gmSave(){
       '<div class="nr-status-sub">'+MESES_GM[d.mes]+' '+d.año+' · fila '+filaHoja+' del Excel</div></div>';
     document.getElementById('gmBtnBack').style.display='none';
     btn.disabled=false;btn.textContent='Cerrar y sincronizar';
-    btn.onclick=async function(){gmClose();await loadExcel(window._msToken);};
+    btn.onclick=async function(){gmClose();await wResync();};
   }catch(e){
+    var _c=gmState.filaCreada, _red=(e&&e.name==='TypeError'), _rep=!!(_c||_upd);
     document.getElementById('gmBody').innerHTML=
       '<div class="nr-status"><div class="nr-status-icon">⚠</div>'+
-      '<div class="nr-status-text">No se pudo guardar</div>'+
-      '<div class="nr-status-sub">'+e.message+'</div></div>';
-    document.getElementById('gmBtnBack').style.display='none';
-    btn.disabled=false;btn.textContent='Cerrar';
-    btn.onclick=function(){gmClose();};
+      '<div class="nr-status-text">'+(_c?'Fila creada, faltan las fórmulas':(_upd?'Actualización incompleta':'No se pudo guardar'))+'</div>'+
+      '<div class="nr-status-sub">'+(_c
+        ?'La fila '+_c+' del Excel YA existe. Pulsa Reintentar para terminar: no se creará otra. ('+e.message+')'
+        :(_upd?'Se estaba actualizando la fila existente; repetirlo es seguro. Pulsa Reintentar. ('+e.message+')'
+        :e.message+(_red?' · Sin conexión: antes de volver a intentarlo, comprueba en el Excel que la fila no se haya creado.':'')))+'</div></div>';
+    if(_rep){
+      btn.disabled=false;btn.textContent='Reintentar';btn.onclick=function(){gmSave();};
+      back.disabled=false;back.style.display='';back.textContent='Cerrar y sincronizar';
+      back.onclick=async function(){gmClose();await wResync();};
+    }else{
+      back.style.display='none';
+      btn.disabled=false;btn.textContent='Cerrar';
+      btn.onclick=function(){gmClose();};
+    }
   }
 }
 
