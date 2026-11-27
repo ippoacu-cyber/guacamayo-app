@@ -602,8 +602,8 @@ html,body{height:100%;background:var(--bg);color:var(--t1);font-family:var(--san
         </div>
       </div>
 
-      <div class="sh"><span>ADR MEDIO POR MES</span><div class="sh-line"></div><span class="sh-tag">media 2024-2026</span><span class="sh-help-btn" onclick="togHelp(this)">?</span></div>
-      <div class="sh-help"><div class="sh-help-inner">ADR significa "precio medio por noche" (Average Daily Rate). Este calendario muestra cuánto has cobrado de media cada mes del año, promediando 2024, 2025 y 2026. Las celdas más claras (lima intenso) son los meses donde cobras más caro — normalmente porque hay más demanda (vacaciones, eventos). Te sirve para saber en qué meses puedes subir precios con más margen.</div></div>
+      <div class="sh"><span>ADR MEDIO POR MES</span><div class="sh-line"></div><span class="sh-tag" id="tagAdr">media por año</span><span class="sh-help-btn" onclick="togHelp(this)">?</span></div>
+      <div class="sh-help"><div class="sh-help-inner">ADR significa "precio medio por noche" (Average Daily Rate). Este calendario muestra cuánto has cobrado de media cada mes del año, promediando todos los años con datos. Las celdas más claras (lima intenso) son los meses donde cobras más caro — normalmente porque hay más demanda (vacaciones, eventos). Te sirve para saber en qué meses puedes subir precios con más margen.</div></div>
       <div class="card">
         <div class="cal-grid" id="adrChart"></div>
         <div class="cal-legend"><span>Menor</span><div class="cal-legend-scale"><span style="opacity:.12"></span><span style="opacity:.35"></span><span style="opacity:.6"></span><span style="opacity:.85"></span></div><span>Mayor</span></div>
@@ -723,8 +723,8 @@ html,body{height:100%;background:var(--bg);color:var(--t1);font-family:var(--san
         <div class="occ-rings" id="occRings"></div>
       </div>
 
-      <div class="sh"><span>NOCHES VENDIDAS POR MES</span><div class="sh-line"></div><span class="sh-tag">suma 2024+2025+2026</span><span class="sh-help-btn" onclick="togHelp(this)">?</span></div>
-      <div class="sh-help"><div class="sh-help-inner">Calendario con el total de noches alquiladas cada mes del año, sumando 2024+2025+2026. Las celdas más intensas en color son los meses con más noches vendidas — te ayuda a ver qué temporada tira más fuerte y planificar precios o mantenimiento en los meses flojos.</div></div>
+      <div class="sh"><span>NOCHES VENDIDAS POR MES</span><div class="sh-line"></div><span class="sh-tag" id="tagNts">suma de años</span><span class="sh-help-btn" onclick="togHelp(this)">?</span></div>
+      <div class="sh-help"><div class="sh-help-inner">Calendario con el total de noches alquiladas cada mes del año, sumando todos los años con datos. Las celdas más intensas en color son los meses con más noches vendidas — te ayuda a ver qué temporada tira más fuerte y planificar precios o mantenimiento en los meses flojos.</div></div>
       <div class="card">
         <div class="cal-grid" id="ntsChart"></div>
         <div class="cal-legend"><span>Menor</span><div class="cal-legend-scale"><span style="opacity:.12"></span><span style="opacity:.35"></span><span style="opacity:.6"></span><span style="opacity:.85"></span></div><span>Mayor</span></div>
@@ -851,13 +851,32 @@ var PRC={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026
 var RES={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026":[0,0,0,0,0,0,0,0,0,0,0,0]};
 var H2={"2024":{"ing":[0,0,0,0,0,0,0,0,0,0,0,0],"neto":[0,0,0,0,0,0,0,0,0,0,0,0],"hip":[0,0,0,0,0,0,0,0,0,0,0,0],"saldo":[0,0,0,0,0,0,0,0,0,0,0,0],"hg":[0,0,0,0,0,0,0,0,0,0,0,0]},"2025":{"ing":[0,0,0,0,0,0,0,0,0,0,0,0],"neto":[0,0,0,0,0,0,0,0,0,0,0,0],"hip":[0,0,0,0,0,0,0,0,0,0,0,0],"saldo":[0,0,0,0,0,0,0,0,0,0,0,0],"hg":[0,0,0,0,0,0,0,0,0,0,0,0]},"2026":{"ing":[0,0,0,0,0,0,0,0,0,0,0,0],"neto":[0,0,0,0,0,0,0,0,0,0,0,0],"hip":[0,0,0,0,0,0,0,0,0,0,0,0],"saldo":[0,0,0,0,0,0,0,0,0,0,0,0],"hg":[0,0,0,0,0,0,0,0,0,0,0,0]}};
 var G={
-  flujo_acum:0,ing_acum:0,ing_cobrado:null,ing_pend:0,n_pend:0,tot_noches:0,tot_res:0,adr_global:0,saldo_hip:0,
+  flujo_acum:0,ing_acum:0,ing_cobrado:null,ing_pend:0,n_pend:0,ratio_huesped:null,avisos_airbnb:[],tot_noches:0,tot_res:0,adr_global:0,saldo_hip:0,
   occ_2024:0,occ_2025:0,occ_2026:0,
   costes:{hip:0,juros:0,amort:0,correccion:0,seguro:0,tasas:0,condo:0,luz:0,net:0,limp:0,manto:0,wise:0},
   resumen:{totAnfitrion:0,sumLimp:0,sumComHues:0,sumImpuestos:0,sumTotHues:0,sumDescuento:0,sumComAnf:0,porAño:{}},
   futuras:[],
   capitalInicial:{}
 };
+// ── AÑOS: se derivan de los datos y del reloj (antes estaban escritos a mano: 2024, 2025, 2026) ──
+function z12(){return [0,0,0,0,0,0,0,0,0,0,0,0];}
+function ANIOS(){
+  var ys={};
+  [H2,NTS,RES,PRC].forEach(function(o){Object.keys(o||{}).forEach(function(k){ys[k]=1;});});
+  ys[String(new Date().getFullYear())]=1;
+  var a=Object.keys(ys).map(Number).filter(function(y){return y>=2024&&y<=2060;}).sort(function(x,y){return x-y;});
+  if(!a.length)return [];
+  var out=[];for(var y=a[0];y<=a[a.length-1];y++)out.push(String(y));
+  return out;
+}
+// Garantiza que cada año (incluido el actual) tenga sus 12 meses en NTS/PRC/RES/H2, para que ninguna pantalla falle al cambiar de año.
+function ensureAños(){
+  ANIOS().forEach(function(y){
+    if(!NTS[y])NTS[y]=z12(); if(!PRC[y])PRC[y]=z12(); if(!RES[y])RES[y]=z12();
+    if(!H2[y])H2[y]={ing:z12(),neto:z12(),hip:z12(),saldo:z12(),hg:z12()};
+  });
+}
+ensureAños();
 
 // ══ CONFIGURACIÓN PERSONAL ══
 // Ningún dato personal vive en este código: todo sale del Excel (hojas Inmobiliario/Airbnb)
@@ -1018,8 +1037,14 @@ async function findExcel(token){
 // ══ MÉTRICAS DERIVADAS ══
 function rR(n){return 'R$'+fn(n||0);}
 function rK(n){return 'R$'+Math.round((n||0)/1000)+'k';}
-function rK1(n){return 'R$'+(Math.round((n||0)/100)/10)+'k';}
-function f1(n){return (Math.round(n*10)/10).toFixed(1);}
+function rK1(n){return kc(n);}
+function f1(n){return (Math.round(n*10)/10).toFixed(1).replace('.',',');}
+function guestAdr(h){var r=G.ratio_huesped;return Math.round(h*((r>1&&r<2)?r:1/0.85));}
+function feePct(){var r=G.ratio_huesped;return Math.round((1-1/((r>1&&r<2)?r:1/0.85))*100);}
+function kc(n){return 'R$'+(Math.round((n||0)/100)/10).toFixed(1).replace('.',',')+'k';}
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function num(v){if(typeof v==='number')return isFinite(v)?v:0;var t=String(v==null?'':v).trim().replace(/R\$|\s/g,'');if(!t)return 0;if(t.indexOf(',')>=0&&t.indexOf('.')>=0)t=t.replace(/\./g,'').replace(',','.');else if(t.indexOf(',')>=0)t=t.replace(',','.');var x=parseFloat(t);return isFinite(x)?x:0;}
+function diasMes(y,m){return new Date(Date.UTC(+y,m+1,0)).getUTCDate();}
 function pcs(n){return (n==null||!isFinite(n))?'—':f1(n)+'%';}
 function irrCalc(c0,cf,n,tv){
   function npv(r){var s=-c0;for(var t=1;t<=n;t++)s+=cf/Math.pow(1+r,t);return s+tv/Math.pow(1+r,n);}
@@ -1034,7 +1059,10 @@ function computeV(){
   var now=new Date(), yNow=now.getFullYear();
   var vm=cfgNum('valorMercado',0), pe=cfgNum('precioEscritura',0);
   var capB=capBolsillo(), cash=capB+(ci.fgts||0), hip=ci.financiamentoCaixa||0, coste=cash+hip;
-  var yRef=String(yNow-1), h=H2[yRef], ing=0, neto=0, hp=0;
+  // Año de referencia = último año COMPLETO (12 meses con ingresos). Si ninguno lo es, el año anterior.
+  var yRef=String(yNow-1);
+  ANIOS().forEach(function(y){if(+y<yNow&&H2[y]&&H2[y].ing.every(function(v){return v>0;}))yRef=y;});
+  var h=H2[yRef], ing=0, neto=0, hp=0;
   if(h)for(var m=0;m<12;m++)if(h.ing[m]>0){ing+=h.ing[m];neto+=h.neto[m];hp+=(h.hg?h.hg[m]:0);}
   var noi=neto+hp;
   var fin=cfgYM('hipotecaFin'), ini=cfgYM('hipotecaInicio'), cmp=cfgYM('fechaCompra');
@@ -1062,10 +1090,10 @@ function computeV(){
   n.fin=fin;n.ini=ini;n.cmp=cmp;
   // inicio de la operación = primer mes con ingresos
   var op=null;
-  ['2024','2025','2026'].forEach(function(y){if(op||!H2[y])return;for(var m=0;m<12;m++){if(H2[y].ing[m]>0){op={y:+y,m:m};return;}}});
+  ANIOS().forEach(function(y){if(op||!H2[y])return;for(var m=0;m<12;m++){if(H2[y].ing[m]>0){op={y:+y,m:m};return;}}});
   n.op=op;
   V.n=n;
-  ['2024','2025','2026'].forEach(function(y){var o=occAnual(y);G['occ_'+y]=o==null?0:Math.round(o*10)/10;});
+  ANIOS().forEach(function(y){var o=occAnual(y);G['occ_'+y]=o==null?0:Math.round(o*10)/10;});
   V.n=n;V.ok=n.ok;V.yRef=yRef;V.faltan=G.cfgFaltan||CFG_KEYS_REQ;
   return V;
 }
@@ -1079,7 +1107,7 @@ function occAnual(y){
     if(op&&(yi<op.y||(yi===op.y&&m<op.m)))continue;
     if(yi>now.getFullYear()||(yi===now.getFullYear()&&m>=now.getMonth()))continue;
     noches+=a[m]||0;
-    dias+=DIAS[m]+((m===1&&(yi%4===0))?1:0);
+    dias+=diasMes(yi,m);
   }
   return dias>0?noches/dias*100:null;
 }
@@ -1143,8 +1171,8 @@ function renderHipCard(){
     'Lo que pagas cada mes al banco: intereses + amortización de capital + seguro + tasas. La <strong>Corrección Monetaria no va dentro de la cuota</strong>: la Caixa la suma al saldo de la deuda cada mes. La cuota no es fija: se recalcula cada mes sobre el saldo ya actualizado y sube unos pocos reales al mes. En el Excel la columna "Hipoteca/Amortizacion" es el valor total devido (puede incluir mora de pagos con retraso).',false,'hipCuota');
   h+=xR('LTV actual','—','up',
     'El <strong>LTV</strong> es el porcentaje del valor del piso que aún debes. Un '+pcs(n.ltv)+' '+(n.ltv!=null&&n.ltv<50?'es muy conservador':'es un nivel de deuda a vigilar')+' — el piso tendría que perder más del '+(n.ltv==null?'—':Math.round(100-n.ltv))+'% de su valor para que la deuda superara al activo.',false,'hipLtv');
-  h+=xR('DSCR',n.dscr==null?'—':(n.dscr.toFixed(1)+'× NOI'),'up',
-    'El <strong>DSCR</strong> mide cuántas veces cubren los ingresos la cuota de la hipoteca. Un '+(n.dscr==null?'—':n.dscr.toFixed(1))+'× significa que el piso genera '+(n.dscr==null?'—':n.dscr.toFixed(1))+' veces lo que cuesta la hipoteca. '+(n.dscr>1?'Los ingresos podrían caer un '+Math.round((1-1/n.dscr)*100)+'% y aún cubrir la cuota.':'Los ingresos no cubren la cuota.'));
+  h+=xR('DSCR',n.dscr==null?'—':(f1(n.dscr)+'× NOI'),'up',
+    'El <strong>DSCR</strong> mide cuántas veces cubre el resultado operativo (NOI: ingresos menos gastos de operar, sin contar la hipoteca) la cuota de la hipoteca. Un '+(n.dscr==null?'—':f1(n.dscr))+'× significa que el piso genera '+(n.dscr==null?'—':f1(n.dscr))+' veces lo que cuesta la hipoteca. '+(n.dscr>1?'Los ingresos podrían caer un '+Math.round((1-1/n.dscr)*100)+'% y aún cubrir la cuota.':'Los ingresos no cubren la cuota.'));
   h+=xR('Fin hipoteca',n.fin?(MESES[n.fin.m]+' '+n.fin.y):'—','ac',
     'En '+ymLong(n.fin)+' pagas la última cuota y el piso es <strong>100% tuyo</strong>. '+(n.v43?'Según el escenario realista (+3%/año), valdrá ~'+rR(Math.round(n.v43/1000)*1000)+'. ':'')+'A partir de ahí, cada mes de Airbnb es beneficio puro sin destinar nada al banco.',true);
   el.innerHTML=h;
@@ -1175,13 +1203,13 @@ function renderPatCard(){
 function renderKpiHome(){
   var el=$('kpiHome');if(!el)return;
   var n=V.n,y=n.yRef,occ=occAnual(y),adrA=adrAnual(y),adrB=adrAnual(String(+y-1));
-  var adrG=G.adr_global||0, guest=Math.round(adrG/0.85);
+  var adrG=G.adr_global||0, guest=guestAdr(adrG);
   var c1=xC('Ocupación '+y,occ==null?'—':pcs(occ),occ>=61?'up':'wa','Media SP: 54–61%','¿Qué significa?',
     occ==null?'Sin datos de noches para ese año.':'De cada 100 noches disponibles se vendieron '+Math.round(occ)+'. La media de São Paulo es 54-61%. '+(occ>61?'Estás <strong>por encima</strong> de ese rango.':(occ>=54?'Estás dentro de ese rango.':'Estás por debajo de ese rango.'))+' A mayor ocupación, más ingresos sin subir el precio.',null,null,
     occ==null?'':'<span class="xc-badge '+(occ>61?'up':'wa')+'">'+(occ>61?'↑ sobre la media':(occ>=54?'≈ media':'↓ bajo la media'))+'</span>');
   var c2=xC('Flujo neto acum.',rK1(G.flujo_acum),'up','Desde '+(n.op?ymShort(n.op):'el inicio'),'¿Qué significa?','Es el dinero que <strong>realmente has recibido</strong> después de pagar la hipoteca y todos los gastos. No es el total cobrado — es lo que te queda. La mejor medida de si el negocio funciona.','kpiFluj');
   var dAdr=(adrA&&adrB)?((adrA/adrB-1)*100):null;
-  var c3=xC('ADR anfitrión','R$'+adrG,'','Huésped paga ~R$'+guest,'¿Qué significa?','ADR es el precio medio que <strong>tú recibes</strong> por noche. El huésped paga más (~R$'+guest+') porque Airbnb le cobra su propia comisión (~15%).','kpiAdr','kpiAdrSub',
+  var c3=xC('ADR anfitrión','R$'+adrG,'','Huésped paga ~R$'+guest,'¿Qué significa?','ADR es el precio medio que <strong>tú recibes</strong> por noche. El huésped paga más (~R$'+guest+') porque Airbnb le cobra su propia comisión (~'+feePct()+'%, calculado con tus reservas).','kpiAdr','kpiAdrSub',
     dAdr==null?'':'<span class="xc-badge '+(dAdr>=0?'up':'wa')+'">'+(dAdr>=0?'+':'')+f1(dAdr)+'%</span>');
   var rt=cfgNum('valoracionAnuncio',0), rv=cfgNum('resenasAnuncio',0), sh=/^(s|si|sí|1|true|yes)/i.test(cfgStr('superhost',''));
   var c4=xC('Valoración',rt>0?('★ '+f1(rt)):'★ —','wa',rv>0?(rv+' reseñas'+(sh?' · Superhost':'')):'Sin datos en Config','¿Por qué importa?','Una valoración alta con muchas reseñas mejora la visibilidad en Airbnb: se traduce en más reservas y precios más altos que la competencia.');
@@ -1266,7 +1294,7 @@ function loadFromCache(){
 }
 
 // ══ UTILIDADES ══
-function fn(n){return Math.abs(n).toLocaleString('es-ES',{maximumFractionDigits:0});}
+function fn(n){return Math.abs(n).toLocaleString('pt-BR',{maximumFractionDigits:0});}
 function $(id){return document.getElementById(id);}
 function show(id){$(id).style.display='flex';}
 function hide(id){$(id).style.display='none';}
@@ -1595,14 +1623,14 @@ function processExcel(values){
     var d=parseDate(row[cFecha]);
     if(!d)return;
     var yr=d.getFullYear();
-    var _sal=cSaldo>=0?(parseFloat(row[cSaldo])||0):0;
-    if(_sal>0&&d.getTime()<=Date.now())serieCM.push({t:d.getTime(),saldo:_sal,cm:cCM>=0?(parseFloat(row[cCM])||0):0});
-    if(yr<2024||yr>2030)return;
+    var _sal=cSaldo>=0?num(row[cSaldo]):0;
+    if(_sal>0&&d.getTime()<=Date.now())serieCM.push({t:d.getTime(),saldo:_sal,cm:cCM>=0?num(row[cCM]):0});
+    if(yr<2024||yr>2060)return;
     var ms=d.getMonth();
     var k=String(yr);
     if(!H2[k])H2[k]={ing:[0,0,0,0,0,0,0,0,0,0,0,0],neto:[0,0,0,0,0,0,0,0,0,0,0,0],hip:[0,0,0,0,0,0,0,0,0,0,0,0],saldo:[0,0,0,0,0,0,0,0,0,0,0,0],hg:[0,0,0,0,0,0,0,0,0,0,0,0]};
-    var hip=parseFloat(row[cHip])||0, saldo=cSaldo>=0?(parseFloat(row[cSaldo])||0):0;
-    var ing=parseFloat(row[cIng])||0;
+    var hip=num(row[cHip]), saldo=cSaldo>=0?num(row[cSaldo]):0;
+    var ing=num(row[cIng]);
     // Neto del mes = "Beneficio" del Excel EXCLUYENDO "Otros" (a petición explícita:
     // Otros es capex puntual —p.ej. una reforma futura—, no gasto operativo recurrente).
     // El resto coincide al céntimo con la fórmula real de Tabla7, verificada mes a
@@ -1611,21 +1639,21 @@ function processExcel(values){
     // Comisiones Wise. OJO: "Hipoteca/Amortizacion" (C) NO se resta — esa parte de la
     // cuota no es un gasto que se pierda, es capital que reduce la deuda pendiente y
     // se convierte en patrimonio, así que el propio Excel no la trata como coste.
-    var gastoMes=(cJuros>=0?(parseFloat(row[cJuros])||0):0)+
-      (cEvObra>=0?(parseFloat(row[cEvObra])||0):0)+
-      (cSeguro>=0?(parseFloat(row[cSeguro])||0):0)+
-      (cTasas>=0?(parseFloat(row[cTasas])||0):0)+
-      (cCondo>=0?(parseFloat(row[cCondo])||0):0)+
-      (cLuz>=0?(parseFloat(row[cLuz])||0):0)+
-      (cNet>=0?(parseFloat(row[cNet])||0):0)+
-      (cLimp>=0?(parseFloat(row[cLimp])||0):0)+
-      (cManto>=0?(parseFloat(row[cManto])||0):0)+
-      (cWise>=0?(parseFloat(row[cWise])||0):0);
+    var gastoMes=(cJuros>=0?num(row[cJuros]):0)+
+      (cEvObra>=0?num(row[cEvObra]):0)+
+      (cSeguro>=0?num(row[cSeguro]):0)+
+      (cTasas>=0?num(row[cTasas]):0)+
+      (cCondo>=0?num(row[cCondo]):0)+
+      (cLuz>=0?num(row[cLuz]):0)+
+      (cNet>=0?num(row[cNet]):0)+
+      (cLimp>=0?num(row[cLimp]):0)+
+      (cManto>=0?num(row[cManto]):0)+
+      (cWise>=0?num(row[cWise]):0);
     var neto=ing-gastoMes;
     if(saldo>0||ing>0){
       H2[k].hip[ms]=Math.round(hip);H2[k].saldo[ms]=Math.round(saldo);
       // gasto hipotecario real del mes = Juros + Ev.Obra/Amortización + Seguro + Tasas (para NOI y DSCR)
-      H2[k].hg[ms]=(cJuros>=0?(parseFloat(row[cJuros])||0):0)+(cEvObra>=0?(parseFloat(row[cEvObra])||0):0)+(cSeguro>=0?(parseFloat(row[cSeguro])||0):0)+(cTasas>=0?(parseFloat(row[cTasas])||0):0);
+      H2[k].hg[ms]=(cJuros>=0?num(row[cJuros]):0)+(cEvObra>=0?num(row[cEvObra]):0)+(cSeguro>=0?num(row[cSeguro]):0)+(cTasas>=0?num(row[cTasas]):0);
       H2[k].ing[ms]=Math.round(ing);H2[k].neto[ms]=Math.round(neto);
       updated++;
     }
@@ -1640,17 +1668,17 @@ function processExcel(values){
     // la cuota: sube el saldo; por eso NO entra en el gasto (solo en la amortización real).
     if(ing>0){
       costes.hip+=hip;
-      costes.amort+=cEvObra>=0?(parseFloat(row[cEvObra])||0):0;
-      costes.juros+=cJuros>=0?(parseFloat(row[cJuros])||0):0;
-      costes.correccion+=cCM>=0?(parseFloat(row[cCM])||0):0;
-      costes.seguro+=cSeguro>=0?(parseFloat(row[cSeguro])||0):0;
-      costes.tasas+=cTasas>=0?(parseFloat(row[cTasas])||0):0;
-      costes.condo+=cCondo>=0?(parseFloat(row[cCondo])||0):0;
-      costes.luz+=cLuz>=0?(parseFloat(row[cLuz])||0):0;
-      costes.net+=cNet>=0?(parseFloat(row[cNet])||0):0;
-      costes.limp+=cLimp>=0?(parseFloat(row[cLimp])||0):0;
-      costes.manto+=cManto>=0?(parseFloat(row[cManto])||0):0;
-      costes.wise+=cWise>=0?(parseFloat(row[cWise])||0):0;
+      costes.amort+=cEvObra>=0?num(row[cEvObra]):0;
+      costes.juros+=cJuros>=0?num(row[cJuros]):0;
+      costes.correccion+=cCM>=0?num(row[cCM]):0;
+      costes.seguro+=cSeguro>=0?num(row[cSeguro]):0;
+      costes.tasas+=cTasas>=0?num(row[cTasas]):0;
+      costes.condo+=cCondo>=0?num(row[cCondo]):0;
+      costes.luz+=cLuz>=0?num(row[cLuz]):0;
+      costes.net+=cNet>=0?num(row[cNet]):0;
+      costes.limp+=cLimp>=0?num(row[cLimp]):0;
+      costes.manto+=cManto>=0?num(row[cManto]):0;
+      costes.wise+=cWise>=0?num(row[cWise]):0;
     }
   });
   G.costes=costes;
@@ -1667,8 +1695,9 @@ function processExcel(values){
     G.cmUlt=serieCM[_n-1].cm; G.cmUltFecha=serieCM[_n-1].t;
   }
   // Recalcular GLOBALS
+  ensureAños();
   var fl=0,ing=0,sl=0;
-  ['2024','2025','2026'].forEach(function(y){
+  ANIOS().forEach(function(y){
     for(var m=0;m<12;m++){
       if(H2[y]&&H2[y].ing[m]>0){fl+=H2[y].neto[m];ing+=H2[y].ing[m];}
       // solo meses ya transcurridos: los meses futuros del Excel son marcadores de posición
@@ -1833,6 +1862,14 @@ function nrRenderStep(){
 function nrRow(k,v){return '<div class="nr-summary-row"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';}
 
 // ── Guardado real en Excel: mismo mecanismo validado en las pruebas manuales ──
+// Siguiente número de reserva = máximo «Cont» de la hoja + 1 (antes: nº de reservas + 1, que se duplica si hay huecos o años fuera de rango).
+function nrSiguienteCont(){
+  var raw=window._airbnbRaw||[], hi=-1, c=-1;
+  for(var i=0;i<Math.min(raw.length,10);i++){var cc=findCol(raw[i]||[],'Cont');if(cc>=0){hi=i;c=cc;break;}}
+  var mx=0;
+  if(hi>=0)for(var j=hi+1;j<raw.length;j++){var v=parseFloat((raw[j]||[])[c]);if(isFinite(v)&&v>mx)mx=v;}
+  return mx>0?Math.round(mx)+1:(G.tot_res||0)+1;
+}
 async function nrSave(){
   var btn=document.getElementById('nrBtnNext');
   var back=document.getElementById('nrBtnBack');
@@ -1843,7 +1880,7 @@ async function nrSave(){
   try{
     var filaHoja=nrState.filaCreada||null;
     if(!filaHoja){ // si la fila ya se creó en un intento anterior, NO se vuelve a crear
-    var siguienteCont=(G.tot_res||0)+1;
+    var siguienteCont=nrSiguienteCont();
     var serialReserva=toExcelSerial(parseDate(d.fechaReserva));
     var serialEntrada=toExcelSerial(parseDate(d.fechaEntrada));
     var serialSalida=toExcelSerial(parseDate(d.fechaSalida));
@@ -2120,7 +2157,7 @@ function gmCalcIngresosAirbnb(mes,año){
     var d=parseDate(row[cPago]);
     if(!d)continue;
     if(d.getMonth()===mes&&d.getFullYear()===año){
-      total+=parseFloat(row[cTotAnf])||0;
+      total+=num(row[cTotAnf]);
     }
   }
   return Math.round(total*100)/100;
@@ -2292,12 +2329,21 @@ function processAirbnb(values){
   var cFechaPago=findCol(headerRow,'Fecha Pago');
   var cHuesped=findCol(headerRow,'Huesped');
   var cPersonas=findCol(headerRow,'Personas');
+  var cCont=findCol(headerRow,'Cont');
+  var cPrecioH=findCol(headerRow,'Precio Huesped / Noche');
+  var sumPH=0,sumPA=0,avisosAB=[],tramos=[];
   if(cEntrada<0){console.warn('Airbnb: columna Fecha Entrada no encontrada');return;}
 
-  var newNTS={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026":[0,0,0,0,0,0,0,0,0,0,0,0]};
-  var newRES={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026":[0,0,0,0,0,0,0,0,0,0,0,0]};
-  var adrSum={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026":[0,0,0,0,0,0,0,0,0,0,0,0]};
-  var adrNoches={"2024":[0,0,0,0,0,0,0,0,0,0,0,0],"2025":[0,0,0,0,0,0,0,0,0,0,0,0],"2026":[0,0,0,0,0,0,0,0,0,0,0,0]};
+  // Años: desde 2024 hasta el último año con reservas o el año actual (antes: 2024-2026 fijos, y las noches de 2027 se descartaban).
+  var _yMin=2024,_yMax=new Date().getFullYear();
+  values.slice(headerRowIdx+1).forEach(function(row){
+    if(!row)return;
+    var _e=parseDate(row[cEntrada]); if(!_e)return;
+    var _s=cSalida>=0?parseDate(row[cSalida]):null;
+    [_e,_s].forEach(function(x){if(x){var yy=x.getFullYear();if(yy>=2000&&yy<=2060){_yMin=Math.min(_yMin,yy);_yMax=Math.max(_yMax,yy);}}});
+  });
+  var newNTS={},newRES={},adrSum={},adrNoches={};
+  for(var _y=_yMin;_y<=_yMax;_y++){var _k=String(_y);newNTS[_k]=z12();newRES[_k]=z12();adrSum[_k]=z12();adrNoches[_k]=z12();}
   var totRes=0, totNoches=0, totAnfitrion=0, totCobrado=0, totPend=0, nPend=0;
   var sumLimp=0, sumComHues=0, sumImpuestos=0, sumTotHues=0, sumDescuento=0, sumComAnf=0;
   var porAño={}; // {2024:{ing,noches,res},...}
@@ -2312,16 +2358,22 @@ function processAirbnb(values){
     if(!entrada)return; // una reserva real siempre tiene Fecha Entrada
     var salida=cSalida>=0?parseDate(row[cSalida]):null;
     var fechaPago=cFechaPago>=0?parseDate(row[cFechaPago]):null;
-    var adr=cAdr>=0?(parseFloat(row[cAdr])||0):0; // Promedio Anfitrion/Noche de esa reserva
-    var totAnf=cTotAnf>=0?(parseFloat(row[cTotAnf])||0):0; // TOT. Anfitrion de esa reserva
-    var noches_res=cNoches>=0?(parseFloat(row[cNoches])||0):0;
+    var adr=cAdr>=0?num(row[cAdr]):0; // Promedio Anfitrion/Noche de esa reserva
+    var totAnf=cTotAnf>=0?num(row[cTotAnf]):0; // TOT. Anfitrion de esa reserva
+    var noches_res=cNoches>=0?num(row[cNoches]):0;
+    var _cont=cCont>=0?String(row[cCont]==null?'':row[cCont]).trim():'?';
+    var _nom=cHuesped>=0?String(row[cHuesped]||'').trim():'';
+    // Fila sin noches o sin ingreso: se ignora (no cuenta como reserva) y se avisa en Alertas
+    if(!(noches_res>0)||!(totAnf>0)){avisosAB.push('Cont '+_cont+' ('+(_nom||'sin nombre')+'): '+(!(noches_res>0)?'0 noches':'ingreso 0')+' → ignorada');return;}
+    if(salida&&salida>entrada)tramos.push({c:_cont,n:_nom,e:entrada.getTime(),s:salida.getTime()});
+    if(cPrecioH>=0&&noches_res>0){var _ph=num(row[cPrecioH]);if(_ph>0&&adr>0){sumPH+=_ph*noches_res;sumPA+=adr*noches_res;}}
 
     // Huéspedes próximos: check-in dentro de [mes actual, +3 meses) o estancia que viene del mes anterior y sigue en curso
     if((entrada>=prxIni&&entrada<prxFin)||(entrada<prxIni&&salida&&salida>prxIni)){
       var nochesP=noches_res||((salida&&salida>entrada)?Math.round((salida-entrada)/86400000):0);
       proximas.push({
         nombre:cHuesped>=0?String(row[cHuesped]||'').trim():'',
-        personas:cPersonas>=0?(parseFloat(row[cPersonas])||0):0,
+        personas:cPersonas>=0?num(row[cPersonas]):0,
         entrada:entrada.getTime(), salida:salida?salida.getTime():null,
         noches:nochesP, ing:totAnf, pago:fechaPago?fechaPago.getTime():null
       });
@@ -2347,12 +2399,12 @@ function processAirbnb(values){
     if(fechaPago&&fechaPago<hoy){totCobrado+=totAnf;}else{totPend+=totAnf;nPend++;}
 
     // Totales del desglose de ingreso bruto del huésped
-    sumLimp+=cLimp>=0?(parseFloat(row[cLimp])||0):0;
-    sumComHues+=cComHues>=0?(parseFloat(row[cComHues])||0):0;
-    sumImpuestos+=cImpuestos>=0?(parseFloat(row[cImpuestos])||0):0;
-    sumTotHues+=cTotHues>=0?(parseFloat(row[cTotHues])||0):0;
-    sumDescuento+=cDescuento>=0?(parseFloat(row[cDescuento])||0):0;
-    sumComAnf+=cComAnf>=0?(parseFloat(row[cComAnf])||0):0;
+    sumLimp+=cLimp>=0?num(row[cLimp]):0;
+    sumComHues+=cComHues>=0?num(row[cComHues]):0;
+    sumImpuestos+=cImpuestos>=0?num(row[cImpuestos]):0;
+    sumTotHues+=cTotHues>=0?num(row[cTotHues]):0;
+    sumDescuento+=cDescuento>=0?num(row[cDescuento]):0;
+    sumComAnf+=cComAnf>=0?num(row[cComAnf]):0;
 
     // Noches y ADR se prorratean día a día entre entrada y salida
     var days=[];
@@ -2374,12 +2426,17 @@ function processAirbnb(values){
   });
 
   var newPRC={};
-  ['2024','2025','2026'].forEach(function(y){
+  Object.keys(adrSum).forEach(function(y){
     newPRC[y]=adrSum[y].map(function(s,i){return adrNoches[y][i]?Math.round(s/adrNoches[y][i]):0;});
   });
 
   NTS=newNTS; PRC=newPRC; RES=newRES;
+  ensureAños();
   G.tot_res=totRes; G.tot_noches=totNoches;
+  tramos.sort(function(a,b){return a.e-b.e;});
+  for(var _i=1;_i<tramos.length;_i++){var _p=tramos[_i-1],_q=tramos[_i];if(_q.e<_p.s)avisosAB.push('Solapamiento: Cont '+_p.c+' ('+_p.n+') y Cont '+_q.c+' ('+_q.n+') coinciden '+prxDM(_q.e)+'–'+prxDM(Math.min(_p.s,_q.s)));}
+  G.avisos_airbnb=avisosAB;
+  G.ratio_huesped=(sumPA>0&&sumPH>0)?sumPH/sumPA:null;
   G.ing_cobrado=Math.round(totCobrado*100)/100; G.ing_pend=Math.round(totPend*100)/100; G.n_pend=nPend;
   if(totNoches>0)G.adr_global=Math.round(totAnfitrion/totNoches);
   G.resumen={
@@ -2444,7 +2501,7 @@ function renderAll(){
   nd.textContent=(d.neto>=0?'+':'-')+'R$'+fn(Math.abs(d.neto))+' neto';
   nd.className='mh-delta '+(d.neto>=0?'up':'dn');
   $('mesN').textContent=d.noches+'n';
-  $('mesOcc').textContent=d.noches?Math.round(d.noches/DIAS[d.mes]*100)+'%':'—';
+  $('mesOcc').textContent=Math.round((d.noches||0)/diasMes(d.año,d.mes)*100)+'%';
   $('mesAdr').textContent=d.adr?'R$'+fn(d.adr):'—';
   $('mesRes').textContent=d.res||'—';
   // KPIs
@@ -2491,10 +2548,10 @@ function renderAlertas(d){
   else html+='<div class="alert ok"><div class="al-ico">→</div><div><div class="al-t">'+MABR[d.mes]+' '+d.año+': R$'+fn(d.ing)+' · neto +R$'+fn(d.neto)+'</div><div class="al-m">Saldo hipoteca: R$'+fn(G.saldo_hip)+' · ADR: R$'+G.adr_global+'/n</div></div></div>';
   html+='<div class="alert wa"><div class="al-ico">!</div><div><div class="al-t">ADR R$'+G.adr_global+' por noche</div><div class="al-m">Con una valoración alta y estatus Superhost suele haber margen para probar precios algo mayores; vigila que la ocupación no caiga.</div></div></div>';
   // Cuadre de ingresos: la columna «Ingresos Airbnb» del Excel debe coincidir con la hoja Airbnb
-  // sumada por MES DE PAGO (criterio de Gorka). Solo se revisan los últimos 6 meses; no cambia ninguna cifra.
+  // sumada por MES DE PAGO (criterio de Gorka). Se revisan los últimos 12 meses cerrados (el mes en curso es provisional); no cambia ninguna cifra.
   try{
     var _now=new Date(), _bad=[];
-    for(var _k=5;_k>=0;_k--){
+    for(var _k=12;_k>=1;_k--){
       var _dd=new Date(_now.getFullYear(),_now.getMonth()-_k,1), _y=String(_dd.getFullYear()), _m=_dd.getMonth();
       if(!H2[_y])continue;
       var _ex=H2[_y].ing[_m]||0, _pg=gmCalcIngresosAirbnb(_m,_dd.getFullYear());
@@ -2502,6 +2559,7 @@ function renderAlertas(d){
     }
     if(_bad.length)html+='<div class="alert wa"><div class="al-ico">≠</div><div><div class="al-t">Ingresos que no cuadran con la hoja Airbnb</div><div class="al-m">'+_bad.join('<br>')+'<br>Se corrigen con «+ Gastos del mes» (calcula el ingreso por fecha de pago).</div></div></div>';
   }catch(e){console.warn('cuadre ingresos:',e);}
+  if(G.avisos_airbnb&&G.avisos_airbnb.length)html+='<div class="alert wa"><div class="al-ico">!</div><div><div class="al-t">Revisar la hoja Airbnb ('+G.avisos_airbnb.length+')</div><div class="al-m">'+G.avisos_airbnb.map(esc).join('<br>')+'</div></div></div>';
   $('alertsArea').innerHTML=html;
 }
 
@@ -2509,7 +2567,7 @@ function renderCmpTable(){
   var hoy=new Date();
   var mesActual=hoy.getMonth();
   var html='<tr><th>Año</th><th>Noches</th><th>Ingresos</th><th>ADR</th><th>Reservas</th></tr>';
-  var años=['2024','2025','2026'];
+  var años=ANIOS();
   años.forEach(function(y){
     var noches=NTS[y]?(NTS[y][mesActual]||0):0;
     var adr=PRC[y]?(PRC[y][mesActual]||0):0;
@@ -2534,7 +2592,7 @@ function showCmpInfo(y,mesIdx){
   var _ef=ingMesEf(parseInt(y,10),mesIdx);
   var ing=_ef.ing;
   var neto=_ef.neto;
-  var dias=DIAS[mesIdx];
+  var dias=diasMes(y,mesIdx);
   var occ=dias?Math.round(noches/dias*100):0;
   var txt='<strong>'+noches+' noches</strong> vendidas de '+dias+' posibles ('+occ+'% ocupación)<br><br>';
   txt+='Ingresos brutos: <strong>R$'+fn(ing)+'</strong>'+(_ef.calc?' <em>(provisional: este mes aún no está en el Excel; es lo que Airbnb te pagará según la hoja Airbnb)</em>':'')+'<br>';
@@ -2550,7 +2608,7 @@ function prxToggle(i){
   var el=document.getElementById('prx'+i);
   if(el)el.classList.toggle('open',!!_prxOpen[i]);
 }
-function prxEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function prxEsc(t){return esc(t);}
 function prxDM(ms){var d=new Date(ms);return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2);}
 function renderProximas(){
   var el=$('prxList');
@@ -2619,10 +2677,12 @@ function renderResumenGeneral(){
   var totDesc=r.sumDescuento||0;
   var comAirbnbTotal=totComHues+totComAnf;
   var precioNocheAnf=G.adr_global||0;
-  var precioNocheHues=Math.round(precioNocheAnf/0.85);
+  var precioNocheHues=guestAdr(precioNocheAnf);
   var _opR=(V.n&&V.n.op)||{y:2024,m:1};
   var diasDesde2024=Math.round((new Date()-new Date(_opR.y,_opR.m,1))/86400000);
-  var occGlobal=diasDesde2024>0?Math.round(G.tot_noches/diasDesde2024*100*10)/10:0;
+  // Numerador de la ocupación: noches de los años hasta el actual (las de años futuros aún no son «disponibles»).
+  var nochesOcc=0;ANIOS().forEach(function(y){if(+y<=new Date().getFullYear())(NTS[y]||[]).forEach(function(v){nochesOcc+=v||0;});});
+  var occGlobal=diasDesde2024>0?Math.round(nochesOcc/diasDesde2024*100*10)/10:0;
 
   // Yield bruto anualizado = (ingresos del último año completo o anualizado) / valor de mercado.
   // Benchmark: cap rate/yield bruto de mercado en São Paulo para studios bien ubicados en
@@ -2639,11 +2699,11 @@ function renderResumenGeneral(){
   var occVsBenchmark=Math.round((occGlobal/((occBenchmarkMin+occBenchmarkMax)/2)*100));
 
   var kpis=[
-    {lbl:'Ingresos totales anfitrión',val:'R$'+Math.round(ingTot/1000*10)/10+'k',sub:(ingPend>0?'+ R$'+Math.round(ingPend/100)/10+'k pendientes de cobro':'Neto tras comisión Airbnb'),cls:'g',hi:true,
+    {lbl:'Ingresos totales anfitrión',val:kc(ingTot),sub:(ingPend>0?'+ '+kc(ingPend)+' pendientes de cobro':'Neto tras comisión Airbnb'),cls:'g',hi:true,
      det:'Lo que Airbnb ya te ha pagado como anfitrión desde el inicio, descontada su comisión. Sale de la hoja Airbnb (TOT. Anfitrión de las reservas con fecha de pago pasada).'+(ingPend>0?'<br><br>Además hay <strong>R$'+fn(Math.round(ingPend))+'</strong> en '+(G.n_pend||0)+' reservas futuras que Airbnb pagará tras el check-in; aún no cuentan aquí.':'')},
-    {lbl:'Noches vendidas',val:G.tot_noches,sub:'Desde feb-2024',cls:'',
+    {lbl:'Noches vendidas',val:G.tot_noches,sub:'Desde '+((V.n&&V.n.op)?MABR[V.n.op.m].toLowerCase()+'-'+V.n.op.y:'el inicio'),cls:'',
      det:'Total de noches con huésped de pago, contadas día a día desde la primera reserva registrada.'},
-    {lbl:'Ocupación global',val:occGlobal+'%',sub:G.tot_noches+' / '+diasDesde2024+' días',cls:'g',hi:true,
+    {lbl:'Ocupación global',val:occGlobal+'%',sub:nochesOcc+' / '+diasDesde2024+' días',cls:'g',hi:true,
      det:'Porcentaje de noches disponibles desde el inicio del Airbnb que han sido vendidas. Incluye días de uso propio como no vendidos.<br><br><strong>Vs. mercado:</strong> la ocupación media de Airbnb en São Paulo ronda el '+occBenchmarkMin+'-'+occBenchmarkMax+'%. Tu '+occGlobal+'% supone el '+occVsBenchmark+'% de esa referencia — '+(occGlobal>occBenchmarkMax?'por encima del rango habitual':'dentro o cerca del rango habitual')+'.'},
     {lbl:'Yield bruto anualizado',val:yieldBruto+'%',sub:'Ref. mercado: '+YIELD_BENCHMARK+'%',cls:yieldBruto>=YIELD_BENCHMARK?'g':'w',hi:true,
      det:'Ingresos anuales (anualizados a partir de lo cobrado hasta ahora) divididos entre el valor de mercado estimado del piso ('+rK(VALOR_MERCADO)+'). Es el "cap rate" o rentabilidad bruta antes de gastos e hipoteca.<br><br><strong>Vs. mercado:</strong> el yield bruto de referencia para studios bien ubicados en short-stay en São Paulo ronda el 6-8% anual. Tu '+yieldBruto+'% supone el '+yieldVsBenchmark+'% de esa referencia de '+YIELD_BENCHMARK+'%.'},
@@ -2651,9 +2711,9 @@ function renderResumenGeneral(){
      det:'Número total de reservas confirmadas, incluyendo las que ya se completaron y las que aún tienen el pago pendiente de cobrar.'},
     {lbl:'Precio/noche anfitrión',val:'R$'+precioNocheAnf,sub:'Huésped paga ~R$'+precioNocheHues,cls:'',
      det:'Lo que recibes por noche después de la comisión Airbnb. El huésped paga más porque Airbnb le añade su propia comisión encima.'},
-    {lbl:'Flujo neto acum.',val:'R$'+Math.round(G.flujo_acum/1000*10)/10+'k',sub:'Ingresos menos todos los gastos',cls:'g',hi:true,
+    {lbl:'Flujo neto acum.',val:kc(G.flujo_acum),sub:'Ingresos menos todos los gastos',cls:'g',hi:true,
      det:'Dinero que realmente te queda después de pagar hipoteca, gastos operativos y comisiones. Es el número más honesto de rentabilidad.'},
-    {lbl:'Comisión Airbnb total',val:'R$'+Math.round(comAirbnbTotal/1000*10)/10+'k',sub:'Huésped + anfitrión',cls:'w',
+    {lbl:'Comisión Airbnb total',val:kc(comAirbnbTotal),sub:'Huésped + anfitrión',cls:'w',
      det:'Suma de todo lo que se ha llevado Airbnb en comisiones: la parte que paga el huésped más la que se descuenta directamente al anfitrión.'},
     {lbl:'Cash out total',val:rK1((V.n&&V.n.cash)||0),sub:'Capital propio invertido',cls:'w',
      det:'Capital propio desembolsado en efectivo para compra, gastos, reforma y puesta en marcha. No incluye lo financiado por la hipoteca.'}
@@ -2686,10 +2746,11 @@ function renderResumenGeneral(){
 
   var porAño=r.porAño||{};
   var maxIng=0;
-  ['2024','2025','2026'].forEach(function(y){if(porAño[y]&&porAño[y].ing>maxIng)maxIng=porAño[y].ing;});
-  var colores={'2024':'#a3e635','2025':'#b8f566','2026':'#f59e0b'};
+  ANIOS().forEach(function(y){if(porAño[y]&&porAño[y].ing>maxIng)maxIng=porAño[y].ing;});
+  var colores={},_cur=String(new Date().getFullYear());
+  ANIOS().forEach(function(y,i){colores[y]=(y===_cur)?'#f59e0b':(i%2?'#b8f566':'#a3e635');});
   var pyHtml='';
-  ['2024','2025','2026'].forEach(function(y){
+  ANIOS().forEach(function(y){
     var d=porAño[y];
     if(!d)return;
     var pct=maxIng>0?Math.round(d.ing/maxIng*100):0;
@@ -2736,7 +2797,7 @@ function renderBreakEvenChart(){
   // Construir serie mensual real ordenada desde feb-2024 (mismo criterio que el resto
   // de la app: solo meses con ing>0, usando H2 ya calculado por processExcel()).
   var serie=[];
-  ['2024','2025','2026'].forEach(function(y){
+  ANIOS().forEach(function(y){
     if(!H2[y])return;
     for(var m=0;m<12;m++){
       if(H2[y].ing[m]>0){
@@ -3077,7 +3138,7 @@ function renderCapitalDesglose(){
   ].filter(function(p){return p[1]>0;}).sort(function(a,b){return b[1]-a[1];});
   var totGasto=partidasGasto.reduce(function(s,p){return s+p[1];},0);
 
-  var html2='<div class="cap-block-hdr"><span class="cap-block-title">GASTOS ACUMULADOS · DESDE FEB-2024</span><span class="cap-block-total">R$'+fn(totGasto)+'</span></div>';
+  var html2='<div class="cap-block-hdr"><span class="cap-block-title">GASTOS ACUMULADOS · DESDE '+((V.n&&V.n.op)?MABR[V.n.op.m].toUpperCase()+'-'+V.n.op.y:'EL INICIO')+'</span><span class="cap-block-total">R$'+fn(totGasto)+'</span></div>';
   partidasGasto.forEach(function(p){
     var pct=totGasto>0?Math.round(p[1]/totGasto*100):0;
     html2+='<div class="cap-row info-clickable" onclick="showInfo(\''+p[0].replace(/'/g,"\\'")+'\',window._explGasto[\''+p[0].replace(/'/g,"\\'")+'\']||\'\')"><span class="k">'+p[0]+'</span><span class="v">R$'+fn(p[1])+' <span style="color:var(--t3);font-weight:400">('+pct+'%)</span></span></div>';
@@ -3122,10 +3183,10 @@ function renderCostesVsIngresos(){
   var ingTot=G.ing_acum||0;
   var neto=ingTot-gastoTot;
 
-  $('costIngTot').textContent='R$'+Math.round(ingTot/1000*10)/10+'k';
-  $('costGastoTot').textContent='R$'+Math.round(gastoTot/1000*10)/10+'k';
+  $('costIngTot').textContent=kc(ingTot);
+  $('costGastoTot').textContent=kc(gastoTot);
   var nEl=$('costNetoTot');
-  nEl.textContent='R$'+Math.round(neto/1000*10)/10+'k';
+  nEl.textContent=kc(neto);
   nEl.className='cost-summary-val '+(neto>=0?'up':'dn');
 
   // Donut: proporción de cada partida sobre el GASTO TOTAL
@@ -3217,7 +3278,7 @@ function renderCal(containerId,data,unit,kind){
 
 function showCalInfo(kind,i,avgOrTotal){
   var mes=MESES[i];
-  var años=['2024','2025','2026'];
+  var años=ANIOS();
   var txt='';
   if(kind==='adr'){
     txt='<strong>Precio medio por noche en '+mes+'</strong>, promediando los años con datos:<br><br>';
@@ -3239,15 +3300,16 @@ function showCalInfo(kind,i,avgOrTotal){
 
 function renderAdrChart(){
   var sum=[0,0,0,0,0,0,0,0,0,0,0,0], cnt=[0,0,0,0,0,0,0,0,0,0,0,0];
-  ['2024','2025','2026'].forEach(function(y){
-    PRC[y].forEach(function(v,i){if(v>0){sum[i]+=v;cnt[i]++;}});
+  ANIOS().forEach(function(y){
+    (PRC[y]||[]).forEach(function(v,i){if(v>0){sum[i]+=v;cnt[i]++;}});
   });
+  var _tg=document.getElementById('tagAdr');if(_tg){var _a=ANIOS();_tg.textContent='media '+_a[0]+'-'+_a[_a.length-1];}
   var avg=sum.map(function(s,i){return cnt[i]?Math.round(s/cnt[i]):0;});
   renderCal('adrChart',avg,'R$/noche','adr');
 }
 
 function renderAnuales(){
-  var años=['2024','2025','2026'];
+  var años=ANIOS();
   var html='';
   años.forEach(function(y){
     var ing=H2[y].ing.reduce(function(a,b){return a+b;},0);
@@ -3262,7 +3324,7 @@ function renderAnuales(){
 }
 
 function renderOccChart(){
-  var años=[['2024',G.occ_2024],['2025',G.occ_2025],['2026',G.occ_2026]];
+  var años=ANIOS().filter(function(y){return (NTS[y]||[]).some(function(v){return v>0;});}).map(function(y){return [y,G['occ_'+y]||0];});
   var r=30, c=2*Math.PI*r;
   var html='';
   años.forEach(function(a){
@@ -3283,7 +3345,7 @@ function renderOccChart(){
 
 function renderSplitBar(){
   var host=G.adr_global||281;
-  var guest=Math.round(host/0.85); // Airbnb añade ~15% al huésped
+  var guest=guestAdr(host); // precio huésped real de la hoja (ratio huésped/anfitrión)
   var fee=guest-host;
   var pctHost=Math.round(host/guest*100);
   var pctFee=100-pctHost;
@@ -3298,9 +3360,10 @@ function renderSplitBar(){
 
 function renderNtsChart(){
   var tot=[0,0,0,0,0,0,0,0,0,0,0,0];
-  ['2024','2025','2026'].forEach(function(y){
-    NTS[y].forEach(function(v,i){tot[i]+=(v||0);});
+  ANIOS().forEach(function(y){
+    (NTS[y]||[]).forEach(function(v,i){tot[i]+=(v||0);});
   });
+  var _tn=document.getElementById('tagNts');if(_tn)_tn.textContent='suma '+ANIOS().join('+');
   renderCal('ntsChart',tot,'noches','noches');
 }
 
